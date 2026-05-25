@@ -220,7 +220,7 @@ export default function Dashboard() {
                 .filter(l => l.produtoId === p.id && l.status === 'ativo')
                 .reduce((s, l) => s + l.quantidadeAtual, 0)
               return (
-                <div key={p.id} className="bg-gray-750 border border-gray-700 rounded-lg px-4 py-3 flex items-center justify-between">
+                <div key={p.id} className="bg-gray-700/50 border border-gray-700 rounded-lg px-4 py-3 flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium text-gray-200">{p.nome}</p>
                     <p className="text-xs text-gray-500">Mín: {p.estoqueMinimo} {p.unidade}</p>

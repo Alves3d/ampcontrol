@@ -54,7 +54,7 @@
     @apply px-4 py-3 text-sm text-gray-200;
   }
   .table-row {
-    @apply border-t border-gray-700 hover:bg-gray-750 transition-colors;
+    @apply border-t border-gray-700 hover:bg-gray-700/50 transition-colors;
   }
 }
 
