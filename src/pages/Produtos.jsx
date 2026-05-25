@@ -1,30 +1,33 @@
 import { useState } from 'react'
 import { useProdutos } from '../hooks/useProdutos'
 import { useLotes } from '../hooks/useLotes'
+import { useCategorias } from '../hooks/useCategorias'
 import Modal from '../components/UI/Modal'
 import Badge from '../components/UI/Badge'
+import { useToast } from '../contexts/ToastContext'
 import { formatCurrency } from '../utils/helpers'
 
-const CATEGORIAS = ['facial', 'corporal', 'capilar', 'outro']
-const UNIDADES   = ['ml', 'unidades', 'frascos', 'ampolas']
+const UNIDADES = ['ml', 'unidades', 'frascos', 'ampolas']
 
 const emptyForm = {
   nome: '', descricao: '', fabricante: '', unidade: 'ml',
-  precoCusto: '', precoVenda: '', categoria: 'facial', estoqueMinimo: 5,
+  precoCusto: '', precoVenda: '', categoria: '', estoqueMinimo: 5,
 }
 
 export default function Produtos() {
+  const toast = useToast()
   const { produtos, loading, addProduto, updateProduto, deleteProduto } = useProdutos()
-  const { lotes } = useLotes()
+  const { lotes }      = useLotes()
+  const { categorias } = useCategorias()
 
-  const [search, setSearch]     = useState('')
-  const [catFilter, setCat]     = useState('')
-  const [modal, setModal]       = useState(null) // null | 'add' | 'edit'
-  const [editing, setEditing]   = useState(null)
-  const [form, setForm]         = useState(emptyForm)
-  const [saving, setSaving]     = useState(false)
-  const [error, setError]       = useState('')
-  const [confirmDel, setConf]   = useState(null)
+  const [search,    setSearch]   = useState('')
+  const [catFilter, setCat]      = useState('')
+  const [modal,     setModal]    = useState(null)
+  const [editing,   setEditing]  = useState(null)
+  const [form,      setForm]     = useState({ ...emptyForm, categoria: categorias[0] ?? '' })
+  const [saving,    setSaving]   = useState(false)
+  const [error,     setError]    = useState('')
+  const [confirmDel, setConf]    = useState(null)
 
   const filtered = produtos.filter(p => {
     const q = search.toLowerCase()
@@ -35,52 +38,46 @@ export default function Produtos() {
   })
 
   function openAdd() {
-    setForm(emptyForm)
-    setEditing(null)
-    setError('')
-    setModal('add')
+    setForm({ ...emptyForm, categoria: categorias[0] ?? '' })
+    setEditing(null); setError(''); setModal('add')
   }
-
   function openEdit(p) {
     setForm({
-      nome: p.nome ?? '',
-      descricao: p.descricao ?? '',
-      fabricante: p.fabricante ?? '',
-      unidade: p.unidade ?? 'ml',
-      precoCusto: p.precoCusto ?? '',
-      precoVenda: p.precoVenda ?? '',
-      categoria: p.categoria ?? 'facial',
+      nome:          p.nome ?? '',
+      descricao:     p.descricao ?? '',
+      fabricante:    p.fabricante ?? '',
+      unidade:       p.unidade ?? 'ml',
+      precoCusto:    p.precoCusto ?? '',
+      precoVenda:    p.precoVenda ?? '',
+      categoria:     p.categoria ?? categorias[0] ?? '',
       estoqueMinimo: p.estoqueMinimo ?? 5,
     })
-    setEditing(p)
-    setError('')
-    setModal('edit')
+    setEditing(p); setError(''); setModal('edit')
   }
-
   function closeModal() {
-    setModal(null)
-    setEditing(null)
-    setSaving(false)
-    setError('')
+    setModal(null); setEditing(null); setSaving(false); setError('')
   }
-
   function field(k) {
     return { value: form[k], onChange: e => setForm(f => ({ ...f, [k]: e.target.value })) }
   }
 
   async function handleSave() {
     if (!form.nome.trim()) { setError('Nome é obrigatório.'); return }
-    setSaving(true)
-    setError('')
+    setSaving(true); setError('')
     try {
       const data = {
         ...form,
-        precoCusto: Number(form.precoCusto) || 0,
-        precoVenda: Number(form.precoVenda) || 0,
+        precoCusto:    Number(form.precoCusto) || 0,
+        precoVenda:    Number(form.precoVenda) || 0,
         estoqueMinimo: Number(form.estoqueMinimo) || 0,
       }
-      if (modal === 'add') await addProduto(data)
-      else await updateProduto(editing.id, data)
+      if (modal === 'add') {
+        await addProduto(data)
+        toast('Produto cadastrado com sucesso!')
+      } else {
+        await updateProduto(editing.id, data)
+        toast('Produto atualizado com sucesso!')
+      }
       closeModal()
     } catch {
       setError('Erro ao salvar. Tente novamente.')
@@ -92,8 +89,9 @@ export default function Produtos() {
   async function handleDelete(id) {
     try {
       await deleteProduto(id)
+      toast('Produto removido.')
     } catch {
-      /* ignore */
+      toast('Erro ao remover produto.', 'error')
     } finally {
       setConf(null)
     }
@@ -105,28 +103,24 @@ export default function Produtos() {
       .reduce((s, l) => s + l.quantidadeAtual, 0)
   }
 
-  const catColors = {
-    facial: 'cyan', corporal: 'blue', capilar: 'green', outro: 'gray',
+  const catColors = ['cyan', 'blue', 'green', 'yellow', 'red', 'gray']
+  const catColor  = (cat) => {
+    const idx = categorias.indexOf(cat)
+    return catColors[idx % catColors.length] ?? 'gray'
   }
 
   return (
     <div className="space-y-5">
-      {/* Toolbar */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
           <svg className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
-          <input
-            className="input-base pl-9"
-            placeholder="Buscar produtos..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-          />
+          <input className="input-base pl-9" placeholder="Buscar produtos..." value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <select className="input-base w-auto" value={catFilter} onChange={e => setCat(e.target.value)}>
           <option value="">Todas categorias</option>
-          {CATEGORIAS.map(c => <option key={c} value={c}>{c}</option>)}
+          {categorias.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
         <button onClick={openAdd} className="btn-primary whitespace-nowrap">
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -136,11 +130,10 @@ export default function Produtos() {
         </button>
       </div>
 
-      {/* Table */}
       <div className="bg-gray-800 border border-gray-700 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-850 border-b border-gray-700">
+            <thead className="border-b border-gray-700">
               <tr>
                 <th className="table-th">Produto</th>
                 <th className="table-th">Categoria</th>
@@ -153,14 +146,12 @@ export default function Produtos() {
               </tr>
             </thead>
             <tbody>
-              {loading && (
-                <tr><td colSpan={8} className="table-td text-center text-gray-500 py-8">Carregando...</td></tr>
-              )}
+              {loading && <tr><td colSpan={8} className="table-td text-center text-gray-500 py-8">Carregando...</td></tr>}
               {!loading && filtered.length === 0 && (
                 <tr><td colSpan={8} className="table-td text-center text-gray-500 py-8">Nenhum produto encontrado.</td></tr>
               )}
               {filtered.map(p => {
-                const qtd = getEstoque(p.id)
+                const qtd  = getEstoque(p.id)
                 const baixo = qtd <= (p.estoqueMinimo ?? 0)
                 return (
                   <tr key={p.id} className="table-row">
@@ -169,7 +160,7 @@ export default function Produtos() {
                       <p className="text-xs text-gray-500">{p.fabricante}</p>
                     </td>
                     <td className="table-td">
-                      <Badge color={catColors[p.categoria] ?? 'gray'}>{p.categoria ?? '—'}</Badge>
+                      <Badge color={catColor(p.categoria)}>{p.categoria ?? '—'}</Badge>
                     </td>
                     <td className="table-td text-gray-400">{p.unidade}</td>
                     <td className="table-td">{formatCurrency(p.precoCusto)}</td>
@@ -181,22 +172,16 @@ export default function Produtos() {
                     </td>
                     <td className="table-td text-gray-400">{p.estoqueMinimo ?? 0} {p.unidade}</td>
                     <td className="table-td">
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => openEdit(p)}
-                          className="p-1.5 text-gray-400 hover:text-cyan-400 hover:bg-gray-700 rounded-lg transition-colors"
-                          title="Editar"
-                        >
+                      <div className="flex items-center gap-1">
+                        <button onClick={() => openEdit(p)}
+                          className="p-1.5 text-gray-400 hover:text-cyan-400 hover:bg-gray-700 rounded-lg transition-colors" title="Editar">
                           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                               d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                           </svg>
                         </button>
-                        <button
-                          onClick={() => setConf(p)}
-                          className="p-1.5 text-gray-400 hover:text-red-400 hover:bg-gray-700 rounded-lg transition-colors"
-                          title="Excluir"
-                        >
+                        <button onClick={() => setConf(p)}
+                          className="p-1.5 text-gray-400 hover:text-red-400 hover:bg-gray-700 rounded-lg transition-colors" title="Excluir">
                           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                               d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -221,8 +206,8 @@ export default function Produtos() {
             <input className="input-base" placeholder="Vitamina C 20%" {...field('nome')} />
           </div>
           <div className="sm:col-span-2">
-            <label className="label-base">Descrição / Fabricante</label>
-            <input className="input-base" placeholder="Ácido ascórbico estabilizado — Pharma Labs" {...field('descricao')} />
+            <label className="label-base">Descrição</label>
+            <input className="input-base" placeholder="Ácido ascórbico estabilizado" {...field('descricao')} />
           </div>
           <div>
             <label className="label-base">Fabricante</label>
@@ -231,7 +216,7 @@ export default function Produtos() {
           <div>
             <label className="label-base">Categoria</label>
             <select className="input-base" {...field('categoria')}>
-              {CATEGORIAS.map(c => <option key={c} value={c}>{c}</option>)}
+              {categorias.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
           <div>

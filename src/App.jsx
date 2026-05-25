@@ -1,13 +1,16 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
-import Layout from './components/Layout/Layout'
-import Login    from './pages/Login'
-import Dashboard from './pages/Dashboard'
-import Produtos  from './pages/Produtos'
-import Estoque   from './pages/Estoque'
-import Lotes     from './pages/Lotes'
-import Vendas    from './pages/Vendas'
-import Historico from './pages/Historico'
+import { ToastProvider } from './contexts/ToastContext'
+import Layout       from './components/Layout/Layout'
+import Login        from './pages/Login'
+import Dashboard    from './pages/Dashboard'
+import Produtos     from './pages/Produtos'
+import Estoque      from './pages/Estoque'
+import Lotes        from './pages/Lotes'
+import Vendas       from './pages/Vendas'
+import Clientes     from './pages/Clientes'
+import Historico    from './pages/Historico'
+import Configuracoes from './pages/Configuracoes'
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth()
@@ -26,7 +29,6 @@ function ProtectedRoute({ children }) {
 
 function AppRoutes() {
   const { user, loading } = useAuth()
-
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
@@ -34,26 +36,24 @@ function AppRoutes() {
       </div>
     )
   }
-
   return (
     <Routes>
-      <Route
-        path="/login"
-        element={user ? <Navigate to="/" replace /> : <Login />}
-      />
+      <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
       <Route
         path="/*"
         element={
           <ProtectedRoute>
             <Layout>
               <Routes>
-                <Route path="/"         element={<Dashboard />} />
-                <Route path="/produtos"  element={<Produtos />} />
-                <Route path="/estoque"   element={<Estoque />} />
-                <Route path="/lotes"     element={<Lotes />} />
-                <Route path="/vendas"    element={<Vendas />} />
-                <Route path="/historico" element={<Historico />} />
-                <Route path="*"         element={<Navigate to="/" replace />} />
+                <Route path="/"              element={<Dashboard />} />
+                <Route path="/produtos"      element={<Produtos />} />
+                <Route path="/estoque"       element={<Estoque />} />
+                <Route path="/lotes"         element={<Lotes />} />
+                <Route path="/vendas"        element={<Vendas />} />
+                <Route path="/clientes"      element={<Clientes />} />
+                <Route path="/historico"     element={<Historico />} />
+                <Route path="/configuracoes" element={<Configuracoes />} />
+                <Route path="*"             element={<Navigate to="/" replace />} />
               </Routes>
             </Layout>
           </ProtectedRoute>
@@ -67,7 +67,9 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <AppRoutes />
+        <ToastProvider>
+          <AppRoutes />
+        </ToastProvider>
       </AuthProvider>
     </BrowserRouter>
   )

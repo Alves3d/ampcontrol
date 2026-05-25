@@ -4,12 +4,14 @@ import Sidebar from './Sidebar'
 import Header from './Header'
 
 const titles = {
-  '/':          'Dashboard',
-  '/produtos':  'Produtos',
-  '/estoque':   'Estoque',
-  '/lotes':     'Lotes',
-  '/vendas':    'Vendas',
-  '/historico': 'Histórico',
+  '/':               'Dashboard',
+  '/produtos':       'Produtos',
+  '/estoque':        'Estoque',
+  '/lotes':          'Lotes',
+  '/vendas':         'Vendas',
+  '/clientes':       'Clientes',
+  '/historico':      'Histórico',
+  '/configuracoes':  'Configurações',
 }
 
 export default function Layout({ children }) {
